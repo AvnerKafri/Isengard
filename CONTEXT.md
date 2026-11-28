@@ -16,19 +16,38 @@ _Avoid_: pipeline, process
 The **Step** where new **Work items** of a given kind enter the **Workflow**. Children of a split enter at the entry point for their own kind.
 
 **Step**:
-One stage in a **Workflow** (for example product, task breakdown, code, test, merge). Each step is run by an AI agent or by a human.
+One stage in a **Workflow**. Each step has a **Step type** and an **Owner**, plus its own instructions and, optionally, an **Approval gate**.
+
+**Step type**:
+What a **Step** does, from a fixed catalog. One of:
+- **Product**: turns a **Work item**'s description into a **Spec**.
+- **Breakdown**: turns a **Spec** into child **Work items**. The only step type that splits.
+- **Code**: turns a task (plus its parent's **Spec**) into a branch and an open pull request.
+- **Test**: waits for the pull request's CI checks. Green moves on; red is a **Rejection**.
+- **Review**: reads the pull request against the **Spec** and approves it or asks for changes (a **Rejection**).
+- **Merge**: merges the approved pull request, which makes the **Work item** done.
+A team cannot add its own step types; a generic custom type is a possible later extension.
+_Avoid_: stage, node
+
+**Owner**:
+Who runs a **Step**: an **AI** agent, a **human**, or **automatic** (Isengard itself, with no thinking and no AI spend). Product, Breakdown, Code and Review are AI or human; Test and Merge are always automatic. A person who wants to press merge themselves puts an **Approval gate** on Merge.
+_Avoid_: assignee, runner
+
+**Spec**:
+The written description of what to build, produced by a Product **Step** and kept in Isengard (not on GitHub). Not to be confused with the spec **kind** of **Work item**, which is a work item that still needs one.
+_Avoid_: PRD, requirements doc
 
 **Run**:
 One attempt of one **Step** on one **Work item**. A work item that goes through the code step three times has three code runs.
 _Avoid_: execution, attempt
 
 **Rejection**:
-A **Run** that fails, or whose output a human turns down. The **Work item** goes back to the **Step** it came from, carrying the reason, and a new **Run** of that earlier step starts.
+A **Run** that fails, or whose output a human turns down. The **Work item** goes back to the nearest earlier **Step** run by an AI or a human (automatic steps are skipped), carrying the reason, and a new **Run** of that step starts. For example, a Review asking for changes goes back to Code, not to Test.
 _Avoid_: failure (too vague), bounce
 
 **Approval gate**:
 A setting on a **Step**: when its **Run** finishes, the **Work item** waits until a person approves (it moves to the next step) or rejects it (a **Rejection**). Approving is not a step of its own.
-_Avoid_: review step, approve step
+_Avoid_: approve step. Not the same as a Review **Step**, which does real work reading the code.
 
 **Work item**:
 The unit of work that moves through a **Workflow**. It has a **kind** (for example spec, bug, task) and may link to a GitHub issue, but doesn't have to. A work item can **split** into several child work items as it passes through the workflow (for example, a spec splits into many development tasks). A parent that has split waits at the split and is done only when all its children are done or dropped.
@@ -40,7 +59,7 @@ Where a **Work item** stands right now. One of:
 - **Running**: a **Run** is in progress.
 - **Awaiting approval**: the run finished and the step has an **Approval gate**.
 - **Split**: a parent waiting on its children.
-- **Blocked**: stopped for a reason that is not about the quality of the work, and a person has to act. The reason is recorded: **over budget** (the work item hit its **Budget**) or **key failed** (the team's **API key** is out of credit, revoked or rate limited). Once a person fixes the cause, it goes back to **Queued**; or they drop it.
+- **Blocked**: stopped for a reason that is not about the quality of the work, and a person has to act. The reason is recorded: **over budget** (the work item hit its **Budget**), **key failed** (the team's **API key** is out of credit, revoked or rate limited), or **CI silent** (a Test step's checks did not report within an hour). Once a person fixes the cause, it goes back to **Queued**; or they drop it.
 - **Done**: it reached the end of the **Workflow**, or, for a parent, all its children are done or dropped.
 - **Dropped**: a person cancelled it; it is kept for the stats.
 A **Rejection** is not a state: the work item goes back to **Queued** at the earlier step.
@@ -67,7 +86,10 @@ A GitHub issue, and only that. A **Work item** may link to one.
 - A **Factory** has exactly one **Workflow**. Several workflows per factory is a possible later extension.
 - A **Work item** may split into many child **Work items**; each child has one parent.
 - A **Step** has many **Runs**; each **Run** belongs to one **Step** and one **Work item**.
-- A rejected **Work item** always goes back to the **Step** it came from (configurable targets are a possible later extension).
+- A rejected **Work item** always goes back to the nearest earlier **Step** whose **Owner** is AI or human (configurable targets are a possible later extension).
+- Each **Step** has exactly one **Step type** and one **Owner**; several steps in a **Workflow** may share a type.
+- A **Work item** has at most one **Spec**; its children can read their parent's.
+- **Specs** and child **Work items** live only in Isengard. GitHub sees branches, pull requests and pull request reviews. A linked **Issue** gets one comment linking to its work item and is closed by the pull request when it merges.
 - A **Workflow** has one **Entry point** per **Work item** kind; several kinds may share one.
 - In a **Workflow**, each **Step** has one way forward; paths from different **Entry points** may merge into a shared path. Branching by outcome and parallel paths are possible later extensions.
 - A **Factory** has one **API key** and a default **Budget**; each **Work item** has its own **Budget**, starting at that default.
