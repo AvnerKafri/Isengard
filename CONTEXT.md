@@ -77,6 +77,22 @@ _Avoid_: limit, quota, cap
 What Isengard calculates an AI **Run** cost: the tokens the run used times the model's list price. Totals per **Step**, **Work item** and **Factory** are sums of runs. It is an estimate, because the team's real Anthropic bill can differ.
 _Avoid_: cost (unqualified), spend, price
 
+**Repo scan**:
+What Isengard does when a repo is connected: it reads facts about the repo (CI on pull requests, rules on the default branch, issue labels, recently active people, stack and conventions) and builds a **Draft workflow** from them. Fixed rules choose the **Steps**, **Owners**, **Approval gates**, **Work item** kinds and **Entry points**; one AI **Run** on the team's **API key** writes each step's instructions. A scan never stops at an error: if the AI part fails, the draft still appears with generic instructions.
+_Avoid_: analysis, onboarding, import
+
+**Draft workflow**:
+A **Workflow** suggested by a **Repo scan** that nothing runs through yet. Each **Step** carries a **Why note** saying which repo fact led to it. The team edits it and confirms it with **Start factory**, after which it is the **Factory**'s workflow.
+_Avoid_: template, proposal
+
+**Why note**:
+The short reason shown on a **Step** of a **Draft workflow** or on a **Scan again** suggestion, naming the repo fact behind it (for example, "Test: your repo runs CI on pull requests").
+_Avoid_: explanation, hint
+
+**Scan again**:
+A **Repo scan** a person starts on a running **Factory**. It does not replace the **Workflow**: it lists suggested changes, each with a **Why note**, which the team accepts or dismisses one by one. It never undoes the team's own edits and never starts by itself.
+_Avoid_: rescan, resync, refresh
+
 **Issue**:
 A GitHub issue, and only that. A **Work item** may link to one.
 
@@ -93,4 +109,5 @@ A GitHub issue, and only that. A **Work item** may link to one.
 - A **Workflow** has one **Entry point** per **Work item** kind; several kinds may share one.
 - In a **Workflow**, each **Step** has one way forward; paths from different **Entry points** may merge into a shared path. Branching by outcome and parallel paths are possible later extensions.
 - A **Factory** has one **API key** and a default **Budget**; each **Work item** has its own **Budget**, starting at that default.
+- A **Factory** starts from one **Draft workflow**, made by its first **Repo scan**; later scans only suggest changes.
 - Any **Step** may have an **Approval gate**; time waiting at a gate is counted apart from time spent in the **Run**.
