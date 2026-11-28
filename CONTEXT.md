@@ -40,10 +40,23 @@ Where a **Work item** stands right now. One of:
 - **Running**: a **Run** is in progress.
 - **Awaiting approval**: the run finished and the step has an **Approval gate**.
 - **Split**: a parent waiting on its children.
+- **Blocked**: stopped for a reason that is not about the quality of the work, and a person has to act. The reason is recorded: **over budget** (the work item hit its **Budget**) or **key failed** (the team's **API key** is out of credit, revoked or rate limited). Once a person fixes the cause, it goes back to **Queued**; or they drop it.
 - **Done**: it reached the end of the **Workflow**, or, for a parent, all its children are done or dropped.
 - **Dropped**: a person cancelled it; it is kept for the stats.
 A **Rejection** is not a state: the work item goes back to **Queued** at the earlier step.
-_Avoid_: status, rejected, blocked
+_Avoid_: status, rejected, stuck
+
+**API key**:
+The team's own Anthropic API key, which pays for every AI **Run** in its **Factory**. The team gives it before the first repo scan; Isengard never pays for AI.
+_Avoid_: token (reserved for GitHub tokens), credits
+
+**Budget**:
+The most AI money one **Work item** may spend across all its **Runs**. Each **Factory** sets a default; a person can raise it for a single work item. Reaching it makes the work item **Blocked** (over budget).
+_Avoid_: limit, quota, cap
+
+**Estimated cost**:
+What Isengard calculates an AI **Run** cost: the tokens the run used times the model's list price. Totals per **Step**, **Work item** and **Factory** are sums of runs. It is an estimate, because the team's real Anthropic bill can differ.
+_Avoid_: cost (unqualified), spend, price
 
 **Issue**:
 A GitHub issue, and only that. A **Work item** may link to one.
@@ -57,4 +70,5 @@ A GitHub issue, and only that. A **Work item** may link to one.
 - A rejected **Work item** always goes back to the **Step** it came from (configurable targets are a possible later extension).
 - A **Workflow** has one **Entry point** per **Work item** kind; several kinds may share one.
 - In a **Workflow**, each **Step** has one way forward; paths from different **Entry points** may merge into a shared path. Branching by outcome and parallel paths are possible later extensions.
+- A **Factory** has one **API key** and a default **Budget**; each **Work item** has its own **Budget**, starting at that default.
 - Any **Step** may have an **Approval gate**; time waiting at a gate is counted apart from time spent in the **Run**.
